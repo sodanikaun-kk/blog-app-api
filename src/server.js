@@ -1,7 +1,9 @@
 import express from 'express'
 import dotenv from 'dotenv'
 import dns from 'node:dns';
-
+import cors from 'cors';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
 import connectDB from './configs/db.js'
 import uploadRoute from './routes/upload.route.js'
 import categoryRoute from './routes/category.route.js'
@@ -15,8 +17,30 @@ dns.setServers(["8.8.8.8","1.1.1.1"]);
 
 
 const app = express()
+const limiter = rateLimit({
+    windowMs:5* 60 * 1000, 
+    limit:5,
+    message:{
+        success:false,
+        error:'To many request from this IP, please try again after 5 minutes'
+    }
+})
+
+app.use(limiter)
+
 app.use(express.json())
 app.use(cookieParser())
+
+app.use(helmet({
+    crossOriginEmbedderPolicy: false
+}))
+
+app.use(cors({
+    origin:["http://localhost:5173","http://locahost:3000"],
+    methods:["GET","POST","PUT","PATCH","DELETE"],
+    credentials:true,
+    allowedHeaders:["Content-Type","Set-Cookie","Authorization"]
+}))
 connectDB()
 
 app.use('/api/upload',protect,uploadRoute)
